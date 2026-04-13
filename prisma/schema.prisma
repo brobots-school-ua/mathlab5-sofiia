@@ -25,6 +25,7 @@ model User {
   userAchievements  UserAchievement[]
   dailyStreak       DailyStreak?
   taskResults       TaskResult[]
+  exerciseResults   ExerciseResult[]
 }
 
 // Topics (e.g. "Натуральні числа", "Дроби")
@@ -40,13 +41,25 @@ model Topic {
 
 // ─── Тренажери ──────────────────────────────────────────────
 model Exercise {
-  id        Int     @id @default(autoincrement())
+  id        Int              @id @default(autoincrement())
   topicId   Int
-  topic     Topic   @relation(fields: [topicId], references: [id])
+  topic     Topic            @relation(fields: [topicId], references: [id])
   question  String
   answer    String
   hint      String?
-  order     Int     @default(0)
+  order     Int              @default(0)
+  results   ExerciseResult[]
+}
+
+model ExerciseResult {
+  id         Int      @id @default(autoincrement())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  exerciseId Int
+  exercise   Exercise @relation(fields: [exerciseId], references: [id])
+  correct    Boolean
+  answer     String
+  createdAt  DateTime @default(now())
 }
 
 // ─── Квіз (варіанти відповідей) ─────────────────────────────
