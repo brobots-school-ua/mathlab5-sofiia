@@ -26,6 +26,7 @@ model User {
   dailyStreak       DailyStreak?
   taskResults       TaskResult[]
   exerciseResults   ExerciseResult[]
+  findErrorResults  FindErrorResult[]
 }
 
 // Topics (e.g. "Натуральні числа", "Дроби")
@@ -96,13 +97,36 @@ model QuizResult {
 
 // ─── Знайди помилку ─────────────────────────────────────────
 model FindError {
-  id          Int     @id @default(autoincrement())
+  id          Int             @id @default(autoincrement())
   topicId     Int
-  topic       Topic   @relation(fields: [topicId], references: [id])
+  topic       Topic           @relation(fields: [topicId], references: [id])
   title       String
-  solution    String
-  errorStep   Int
-  explanation String
+  problem     String          // task statement shown to student
+  steps       FindErrorStep[]
+  explanation String          // shown after correct answer
+  results     FindErrorResult[]
+}
+
+model FindErrorStep {
+  id          Int       @id @default(autoincrement())
+  findErrorId Int
+  findError   FindError @relation(fields: [findErrorId], references: [id])
+  order       Int
+  text        String
+  isError     Boolean   @default(false)
+}
+
+model FindErrorResult {
+  id          Int       @id @default(autoincrement())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  findErrorId Int
+  findError   FindError @relation(fields: [findErrorId], references: [id])
+  solved      Boolean
+  attempts    Int       @default(1)
+  createdAt   DateTime  @default(now())
+
+  @@unique([userId, findErrorId])
 }
 
 // ─── Детектив ───────────────────────────────────────────────
