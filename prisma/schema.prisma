@@ -1,0 +1,173 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Student profile
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  image         String?
+  createdAt     DateTime  @default(now())
+
+  quizResults       QuizResult[]
+  userAchievements  UserAchievement[]
+  dailyStreak       DailyStreak?
+  taskResults       TaskResult[]
+}
+
+// Topics (e.g. "Натуральні числа", "Дроби")
+model Topic {
+  id          Int     @id @default(autoincrement())
+  title       String
+  description String?
+  order       Int     @default(0)
+  quizzes     Quiz[]
+  exercises   Exercise[]
+  findErrors  FindError[]
+}
+
+// ─── Тренажери ──────────────────────────────────────────────
+model Exercise {
+  id        Int     @id @default(autoincrement())
+  topicId   Int
+  topic     Topic   @relation(fields: [topicId], references: [id])
+  question  String
+  answer    String
+  hint      String?
+  order     Int     @default(0)
+}
+
+// ─── Квіз (варіанти відповідей) ─────────────────────────────
+model Quiz {
+  id          Int          @id @default(autoincrement())
+  topicId     Int
+  topic       Topic        @relation(fields: [topicId], references: [id])
+  title       String
+  questions   Question[]
+  results     QuizResult[]
+}
+
+model Question {
+  id        Int      @id @default(autoincrement())
+  quizId    Int
+  quiz      Quiz     @relation(fields: [quizId], references: [id])
+  text      String
+  options   String[]
+  correct   Int
+  hint      String?
+}
+
+model QuizResult {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  quizId    Int
+  quiz      Quiz     @relation(fields: [quizId], references: [id])
+  score     Int
+  answers   Int[]
+  createdAt DateTime @default(now())
+}
+
+// ─── Знайди помилку ─────────────────────────────────────────
+model FindError {
+  id          Int     @id @default(autoincrement())
+  topicId     Int
+  topic       Topic   @relation(fields: [topicId], references: [id])
+  title       String
+  solution    String
+  errorStep   Int
+  explanation String
+}
+
+// ─── Детектив ───────────────────────────────────────────────
+model DetectiveCase {
+  id          Int               @id @default(autoincrement())
+  title       String
+  description String
+  imageUrl    String?
+  clues       DetectiveClue[]
+}
+
+model DetectiveClue {
+  id          Int           @id @default(autoincrement())
+  caseId      Int
+  case        DetectiveCase @relation(fields: [caseId], references: [id])
+  order       Int
+  task        String
+  answer      String
+  clueText    String
+  imageUrl    String?
+}
+
+// ─── Задачі з життя (PISA) ──────────────────────────────────
+model LifeTask {
+  id          Int          @id @default(autoincrement())
+  title       String
+  context     String
+  imageUrl    String?
+  questions   LifeQuestion[]
+  results     TaskResult[]
+}
+
+model LifeQuestion {
+  id          Int      @id @default(autoincrement())
+  lifeTaskId  Int
+  task        LifeTask @relation(fields: [lifeTaskId], references: [id])
+  text        String
+  answer      String
+  hint        String?
+  order       Int      @default(0)
+}
+
+model TaskResult {
+  id          Int      @id @default(autoincrement())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  lifeTaskId  Int
+  task        LifeTask @relation(fields: [lifeTaskId], references: [id])
+  score       Int
+  createdAt   DateTime @default(now())
+}
+
+// ─── Досягнення ─────────────────────────────────────────────
+model Achievement {
+  id          Int               @id @default(autoincrement())
+  code        String            @unique
+  title       String
+  description String
+  icon        String
+  userAchievements UserAchievement[]
+}
+
+model UserAchievement {
+  id            Int         @id @default(autoincrement())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id])
+  achievementId Int
+  achievement   Achievement @relation(fields: [achievementId], references: [id])
+  unlockedAt    DateTime    @default(now())
+
+  @@unique([userId, achievementId])
+}
+
+// ─── Стрік (дні поспіль) ────────────────────────────────────
+model DailyStreak {
+  id            Int      @id @default(autoincrement())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id])
+  currentStreak Int      @default(0)
+  maxStreak     Int      @default(0)
+  lastActiveDate DateTime?
+}
