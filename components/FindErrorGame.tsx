@@ -25,8 +25,9 @@ export default function FindErrorGame({
   const [errorStepId, setErrorStepId] = useState<number | null>(null);
   const [showExplanation, setShowExplanation] = useState(alreadySolved);
   const [loading, setLoading] = useState<number | null>(null);
+  const [noErrorWrong, setNoErrorWrong] = useState(false);
 
-  const anyWrong = Object.values(stepStates).some((s) => s === "wrong");
+  const anyWrong = Object.values(stepStates).some((s) => s === "wrong") || noErrorWrong;
 
   async function handleStepClick(stepId: number) {
     if (solved || stepStates[stepId] === "wrong" || loading !== null) return;
@@ -116,12 +117,35 @@ export default function FindErrorGame({
             </div>
           </button>
         ))}
+
+        {/* "No error" option — always wrong */}
+        {!solved && (
+          <button
+            onClick={() => { setNoErrorWrong(true); }}
+            className={`
+              w-full text-left border-2 rounded-2xl px-4 py-3 transition-all
+              ${noErrorWrong
+                ? "bg-slate-100 border-slate-300 text-slate-400 line-through cursor-not-allowed"
+                : "bg-white border-slate-200 hover:border-orange-400 hover:bg-orange-50 hover:shadow-md cursor-pointer"}
+            `}
+          >
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-bold shrink-0 w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                ?
+              </span>
+              <span className="text-sm text-slate-500 italic">Помилки немає</span>
+              {noErrorWrong && <span className="ml-auto text-lg opacity-50">✗</span>}
+            </div>
+          </button>
+        )}
       </div>
 
       {/* Hint after first wrong click */}
       {anyWrong && !solved && (
         <p className="text-center text-sm text-orange-500 bg-orange-50 rounded-xl px-3 py-2">
-          Не вірно. Спробуй інший крок!
+          {noErrorWrong && !Object.values(stepStates).some(s => s === "wrong")
+            ? "У кожній задачі є помилка. Шукай уважніше! 🔍"
+            : "Не вірно. Спробуй інший крок!"}
         </p>
       )}
 
